@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz RSA – Temas 4-7</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 24px 12px;
+    }
+    .container {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+      max-width: 700px;
+      width: 100%;
+      padding: 32px;
+    }
+    h1 {
+      font-size: 1.4rem;
+      color: #1e3a5f;
+      margin-bottom: 8px;
+    }
+    .meta {
+      font-size: 0.85rem;
+      color: #6b7280;
+      margin-bottom: 20px;
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .progress-bar {
+      background: #e5e7eb;
+      border-radius: 8px;
+      height: 8px;
+      margin-bottom: 24px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      background: #2563eb;
+      height: 100%;
+      border-radius: 8px;
+      transition: width 0.3s;
+    }
+    .tema-badge {
+      display: inline-block;
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 2px 10px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+    }
+    .question-text {
+      font-size: 1.05rem;
+      color: #111827;
+      line-height: 1.6;
+      margin-bottom: 20px;
+      font-weight: 500;
+    }
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .option-btn {
+      background: #f9fafb;
+      border: 2px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 12px 16px;
+      text-align: left;
+      font-size: 0.95rem;
+      color: #374151;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      line-height: 1.5;
+    }
+    .option-btn:hover:not(:disabled) {
+      border-color: #93c5fd;
+      background: #eff6ff;
+    }
+    .option-btn.correct {
+      border-color: #16a34a;
+      background: #dcfce7;
+      color: #166534;
+    }
+    .option-btn.wrong {
+      border-color: #dc2626;
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .feedback {
+      margin-top: 16px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      display: none;
+    }
+    .feedback.correct { background: #dcfce7; color: #166534; }
+    .feedback.wrong   { background: #fee2e2; color: #991b1b; }
+    .btn-next {
+      margin-top: 20px;
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 28px;
+      font-size: 1rem;
+      cursor: pointer;
+      display: none;
+      transition: background 0.15s;
+    }
+    .btn-next:hover { background: #1d4ed8; }
+    .score-panel {
+      text-align: center;
+      padding: 24px 0;
+    }
+    .score-panel h2 { font-size: 1.6rem; color: #1e3a5f; margin-bottom: 8px; }
+    .score-panel p  { color: #6b7280; margin-bottom: 20px; font-size: 1.05rem; }
+    .score-big {
+      font-size: 3rem;
+      font-weight: 700;
+      color: #2563eb;
+    }
+    .btn-restart {
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 32px;
+      font-size: 1rem;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+    .btn-restart:hover { background: #1d4ed8; }
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .controls label { font-size: 0.85rem; color: #6b7280; }
+    .controls select {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      font-size: 0.85rem;
+    }
+    .btn-shuffle {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .btn-shuffle:hover { background: #e5e7eb; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>📚 Quiz – Relaciones Psicosociales</h1>
+  <div class="meta">
+    <span id="q-counter"></span>
+    <span id="q-score"></span>
+  </div>
+  <div class="controls">
+    <label>Filtrar tema:
+      <select id="tema-filter" onchange="applyFilter()">
+        <option value="all">Todos</option>
+        <option value="Tema 4">Tema 4</option>
+        <option value="Tema 5">Tema 5</option>
+        <option value="Tema 6">Tema 6</option>
+        <option value="Tema 7">Tema 7</option>
+      </select>
+    </label>
+    <button class="btn-shuffle" onclick="shuffleAndRestart()">🔀 Mezclar</button>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+
+  <div id="quiz-area">
+    <div class="tema-badge" id="tema-label"></div>
+    <div class="question-text" id="question-text"></div>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="btn-next" id="btn-next" onclick="nextQuestion()">Siguiente →</button>
+  </div>
+
+  <div id="score-area" class="score-panel" style="display:none">
+    <h2>¡Fin del quiz!</h2>
+    <div class="score-big" id="final-score"></div>
+    <p id="final-msg"></p>
+    <button class="btn-restart" onclick="shuffleAndRestart()">🔁 Repetir</button>
+  </div>
+</div>
+
+<script>
+const ALL_QUESTIONS = [
+  // ── TEMA 4 ──────────────────────────────────────────────────────────────────
+  {tema:"Tema 4", q:"¿Cuál de los siguientes elementos NO es un factor a través del cual aprendemos a relacionarnos?", opts:["La experiencia.","El ensayo y error.","La imaginación.","La observación de modelos."], ans:2},
+  {tema:"Tema 4", q:"Los dos componentes fundamentales de la competencia social son:", opts:["La asertividad y la empatía.","La empatía y la comunicación.","La comprensión y la asertividad.","La observación y la comunicación."], ans:0},
+  {tema:"Tema 4", q:"Las habilidades sociales son un conjunto de capacidades empleadas por una persona cuando interactúa con otras personas en un nivel intrapersonal.", opts:["Verdadero.","Falso."], ans:1},
+  {tema:"Tema 4", q:"¿Cuál de los siguientes niveles NO es uno de los niveles de las habilidades sociales?", opts:["Global.","Intermedio.","Particular.","Molecular."], ans:2},
+  {tema:"Tema 4", q:"Las habilidades sociales tienen tres elementos que son:", opts:["Emocional, conductual y filosófico.","Conductual, cognitivo y fisiológico.","Temperamental, cognitivo y lingüístico.","Conductual, fisiológico y comunicativo."], ans:1},
+  {tema:"Tema 4", q:"La escucha activa es un elemento poco relevante a la hora de comunicarse con los demás.Esto es así porque hoy en día se asume que tu interlocutor te está atendiendo,aunque no lo exprese de forma manifiesta.", opts:["Verdadero.","Falso."], ans:1},
+  {tema:"Tema 4", q:"¿Cómo aprendemos a relacionarnos?", opts:["Por la experiencia, por ensayo y error, observando modelos y y aprendiendo, entrenando y practicando habilidades sociales. ","Por intuición.","Las dos respuestas anteriores son incorrectas."], ans:0},
+  {tema:"Tema 4", q:"Ser competente socialmente quiere decir:", opts:["Analizar el entorno y relacionarnos con las personas que más nos interesan.","'Tener la capacidad de interactuar con otras personas consiguiendo los propios objetivos y teniendo en cuenta los objetivos del otro.' o también 'defender mi libertad,respetando la libertad del otro'","Ser agradable con los demás."], ans:1},
+  {tema:"Tema 4", q:"La competencia social tiene dos componentes fundamentales:", opts:["Tolerancia y generosidad.","Altura de miras y responsabilidad.","Asertividad y empatía."], ans:2},
+  {tema:"Tema 4", q:"Las componentes de las habilidades sociales son:", opts:["Comportamiento manifiesto, orientación a objetivos y especificidad situacional.","Apariencia y anticipación de los comportamientos de los demás.","Comportamiento esperado y generalización situacional."], ans:0},
+  {tema:"Tema 4", q:"Es una causa de comportamiento social inadecuado:", opts:["Siendo un hombre, abrir la puerta a una mujer cuando ambos llegan simultáneamente.","No ser asertivo.","Llamar de tú a una mujer de más de 45 años."], ans:1},
+  {tema:"Tema 4", q:"¿Cómo aprendemos a relacionarnos? (modelos)", opts:["Observando modelos reales.","Observando modelos ficticios.","Observando modelos reales y ficticios."], ans:2},
+  {tema:"Tema 4", q:"¿Cuáles son los componentes esenciales para tener competencia social?", opts:["La asertividad y la empatía.","No hay componentes esenciales para ello.","Sólo la asertividad."], ans:0},
+  {tema:"Tema 4", q:"¿Cuáles son los niveles en las habilidades sociales?", opts:["Global, intermedio y molecular.","Alto, medio y bajo.","Superior, medio e inferior."], ans:0},
+  {tema:"Tema 4", q:"¿Qué componentes encontramos en las habilidades sociales?", opts:["Comportamiento manifiesto, orientación a objetivos y especificidad situacional.","Saber hablar, saber estar, comunicación no verbal.","Comportamiento no manifiesto, pensamiento individual y conocer el contexto."], ans:0},
+  {tema:"Tema 4", q:"¿Cómo aprendemos a relacionarnos?", opts:["Observando modelos, ya sean reales o de ficción.","Por ensayo y error, cogiendo lo que funciona y desechando lo que no.","Todas las anteriores"], ans:2},
+  {tema:"Tema 4", q:"¿Cuál es una característica de la escucha activa?", opts:["Interferir constantemente mientras la otra persona habla.","No prestar atención a gestos o posturas del interlocutor.","Dejar hablar sin interrumpir y centrarse en lo que se dice."], ans:2},
+  {tema:"Tema 4", q:"¿Qué característica básica debe tener una retroalimentación eficaz?", opts:["Ser personalizada y emocional.","Ser generalizada y poco específica.","Ser relevante y específica."], ans:2},
+  {tema:"Tema 4", q:"¿Cuáles son los elementos de las habilidades sociales?", opts:["Conductual, psicosocial y perceptivo.","Conductual, cognitivo y psicosocial.","Conductual, cognitivo y fisiológico."], ans:2},
+  {tema:"Tema 4", q:"¿Qué componentes forman parte de la comunicación paralingüística?", opts:["Volumen, tono, fluidez, velocidad y timbre.","Volumen, tono, calidez, velocidad y mirada.","Volumen, gestos, velocidad, sonrisa."], ans:0},
+  {tema:"Tema 4", q:"¿Qué componentes encontramos en las habilidades sociales?", opts:["Comportamiento manifiesto, orientación a objetivos y especificidad situacional","Comportamiento manifiesto, orientación a valores en cualquier situación.","Orientación a valores, orientación a objetivos y especificidad situacional."], ans:0},
+  {tema:"Tema 4", q:"La retroalimentación es más eficaz si:", opts:["Es cercana y equilibrada.","Se da solo en situaciones negativas.","Ignora los aspectos positivos.","Se basa únicamente en opiniones personales."], ans:0},
+  {tema:"Tema 4", q:"La comunicación se compone en:", opts:["55% verbal y 45% no verbal.","8% verbal y 92% no verbal.","30% verbal y 70% no verbal.","75% verbal y 25% no verbal."], ans:1},
+  {tema:"Tema 4", q:"¿Cuál de estos elementos NO pertenece al paralingüismo?", opts:["Volumen.","Fluidez.","Timbre.","Gestos."], ans:3},
+  {tema:"Tema 4", q:"Dentro de las habilidades sociales, ¿qué es el comportamiento manifiesto?", opts:["Se produce en situaciones reales, se aprenden y pueden mejorarse por el entrenamiento y la experiencia.","Son comportamientos realizados en función de los objetivos y de la situación, lo que implica tener un repertorio conductual amplio.","Es el conjunto de respuestas que muestra el alumno en las distintas situaciones de su vida."], ans:0},
+  {tema:"Tema 4", q:"¿Cuáles son los elementos de la comunicación?", opts:["Comunicación no verbal, emisor, mensaje y receptor.","Emisor, mensaje, receptor, idioma y medio.","Emisor, receptor, mensaje, código y canal."], ans:2},
+  {tema:"Tema 4", q:"¿Qué se entiende por asertividad en el contexto de las habilidades sociales?", opts:["Expresar opiniones y defender lo propio.","Ponerse en el lugar del otro.","No expresar deseos ni derechos.","Ser autoritario en las interacciones."], ans:0},
+  {tema:"Tema 4", q:"En el contexto educativo, ¿cuál explica mejor el concepto de retroalimentación efectiva?", opts:["La retroalimentación efectiva es específica, inmediata, y equilibrada, ofreciendoinformación objetiva sobre la conducta y el rendimiento, y está orientada hacia lamejora y el aprendizaje futuro, teniendo en cuenta tanto los aspectos positivos como los negativos. ","Debe ser general y abarcar varios comportamientos a la vez.","Sólo es relevante cuando los estudiantes cometen errores.","Se centra únicamente en los aspectos negativos del rendimiento."], ans:0},
+  {tema:"Tema 4", q:"Para que la comunicación interpersonal sea eficaz, ¿qué dos habilidades básicas hay que utilizar?", opts:["Escucha activa y retroalimentación.","Imitación y atención.","Escucha selectiva y contacto."], ans:0},
+  {tema:"Tema 4", q:"¿Cuál de estas NO es una característica básica de una retroalimentación eficaz?", opts:["Relevante.","Específica.","Sutil."], ans:2},
+  {tema:"Tema 4", q:"Una persona que solo es asertiva se convierte en autoritaria, por ello hay que combinarlo con la empatía.", opts:["Falso.","Verdadero."], ans:1},
+  {tema:"Tema 4", q:"Solo nos fijamos en los modelos que consideramos buenos, ya sean familiares,docentes, amigos o personajes de ficción a la hora de aprender a relacionarnos. Los que consideramos malos modelos nunca nos influyen.", opts:["Falso.","Verdadero."], ans:0},
+  {tema:"Tema 4", q:"El nivel molecular de las habilidades sociales implica:", opts:["Que lo tenemos muy interiorizado.","Llevar a cabo tus creencias y hacerlo con la actitud adecuada.","Llevar a cabo tus creencias y defender tu libertad."], ans:1},
+  {tema:"Tema 4", q:"Decirle «eres un irresponsable» a alguien que ha llegado 10 minutos tarde es:", opts:["Muestra de una retroalimentación ineficaz.","Una retroalimentación que pone el foco en la persona, y no en su conducta.","Una retroalimentación específica.","A y B son correctas."], ans:3},
+
+  // ── TEMA 5 ──────────────────────────────────────────────────────────────────
+  {tema:"Tema 5", q:"¿Cuál NO es una característica de grupo?", opts:["Normas, roles y estatus grupales.","Valores compartidos.","Competencia."], ans:2},
+  {tema:"Tema 5", q:"¿Qué tipos de grupos hay?", opts:["Formales e informales.","Solo existen los grupos formales.","Solo existen los grupos informales."], ans:0},
+  {tema:"Tema 5", q:"En un grupo de clase, tomando la teoría de los roles individuales,¿cuándo se produce un rol potencialmente disfuncional?", opts:["Personas observadoras.","La persona dominante/bloqueadora que no acepta ideas de los demás compañeros.","Persona coordinadora."], ans:1},
+  {tema:"Tema 5", q:"¿Cómo debe ser un líder?", opts:["Distinto al resto de componentes del grupo y debe tener cualidades extraordinarias.","Identificable con el resto del grupo, con cualidades destacadas pero no extraordinarias, debe poner sus características al servicio del grupo.","Ambas son incorrectas."], ans:1},
+  {tema:"Tema 5", q:"¿Por qué los líderes son agentes de cambio?", opts:["Porque son personas cuyos actos afectan a otras personas.","Porque modifican la motivación o competencias en los demás.","Ambas son correctas."], ans:2},
+  {tema:"Tema 5", q:"El liderazgo destructivo se liga a la Triada Oscura. ¿Qué patologías presenta?", opts:["Mentiroso compulsivo y fobias.","Narcisismo, maquiavelismo y psicopatía.","Manipulador, egocéntrico y egoísta."], ans:1},
+  {tema:"Tema 5", q:"Un profesor ejerce autoridad y reclama un cumplimiento estricto de las normas. Los alumnos no se sienten valorados, pero se consigue el objetivo. ¿Qué tipo de liderazgo es?", opts:["Liderazgo democrático.","Liderazgo directivo-autocrático.","Liderazgo permisivo."], ans:1},
+  {tema:"Tema 5", q:"¿Cuáles son los tipos de madurez en el liderazgo situacional?", opts:["Democrática y permisiva.","Democrática y psicológica.","Psicológica y para el trabajo."], ans:2},
+  {tema:"Tema 5", q:"¿Cuál NO es un criterio para que se forme un grupo psicosocial?", opts:["Interdependencia de los miembros.","Interacción de los miembros y la estructura social del grupo.","Consideración de los componentes del grupo como iguales.","La identidad o consideración de los aspectos perceptivo-cognitivos."], ans:2},
+  {tema:"Tema 5", q:"Nos relacionamos para satisfacer necesidades:", opts:["Psicológicas, interpersonales, de información y colectivas.","Psicológicas, de interés, sociales y comunicativas.","Intrapersonales, de información, persuasivas y fisiológicas.","De información, sociológicas, relacionales y cognitivas."], ans:0},
+  {tema:"Tema 5", q:"¿Cuál de los siguientes factores NO es uno de los que atrae a las personas a unirse con otras?", opts:["Reciprocidad.","Proximidad.","Atractivo físico.","Espontaneidad."], ans:3},
+  {tema:"Tema 5", q:"El tamaño del grupo afecta a:", opts:["Comunicación.","Coordinación.","Conflictos.","Todas las anteriores son correctas."], ans:3},
+  {tema:"Tema 5", q:"¿Cuáles son los tres tipos de liderazgo del profesor según Lewin, Lippit y White?", opts:["Específico, multidisciplinar y permanente.","Directivo-autocrático, democrático y permisivo.","Autoritario, equidistante y permisivo.","Directivo-autocrático, convencional y de perfil bajo."], ans:1},
+  {tema:"Tema 5", q:"¿Cuál de las siguientes acciones NO debe llevar a cabo el profesor desde el punto de vista del liderazgo?", opts:["Ser un agente motivador.","Dinamizar, despertar el interés y la curiosidad.","Utilizar la autoridad por encima de la persuasión.","Dispensar refuerzo y reconocimiento al esfuerzo."], ans:2},
+  {tema:"Tema 5", q:"Hay un grupo si…", opts:["Hay interdependencia de los miembros.","Hay interacción de los miembros y la estructura social del grupo.","Ambas son correctas."], ans:2},
+  {tema:"Tema 5", q:"¿Cuál de los siguientes NO es un tipo de rol?", opts:["Rol de construcción y mantenimiento.","Rol de tarea.","Rol de grupo mixto."], ans:2},
+  {tema:"Tema 5", q:"El liderazgo se produce cuando varios miembros modifican la motivación o competencias de otro.", opts:["Verdadero.","Falso."], ans:1},
+  {tema:"Tema 5", q:"Los grupos formales…", opts:["Están formados a través de la interacción espontánea y voluntaria de las personas.","Están formados como resultado de decisiones organizadas.","No viene dado y podemos decidir si queremos o no formar parte."], ans:1},
+  {tema:"Tema 5", q:"¿Cómo se conocen a las normas que prescriben?", opts:["Positivas.","Negativas.","Implícitas."], ans:0},
+  {tema:"Tema 5", q:"Desde el punto de la toma de decisiones y la interacción de las personas, existen dos tipos de grupo:", opts:["Grandes y pequeños.","Formales e informales.","Homogéneos y heterogéneos."], ans:1},
+  {tema:"Tema 5", q:"Señala la respuesta INCORRECTA para describir de qué depende desempeñar un rol:", opts:["Las conductas esperadas por parte de una persona que ocupa una determinadaposición, que están definidas con independencia de ella y que son percibidas por los miembros","Las características innatas de la persona.","Las características propias de cada persona (cada persona que desempeña un rol lo hace a su manera)."], ans:1},
+  {tema:"Tema 5", q:"De los siguientes, ¿cuál NO es un tipo de rol?", opts:["Roles de tarea.","Roles de construcción y mantenimiento.","Roles individuales.","Roles de objetivos."], ans:3},
+  {tema:"Tema 5", q:"Las normas implícitas:", opts:["Se verbalizan o se escriben.","No hace falta decirlo, pero se saben."], ans:1},
+  {tema:"Tema 5", q:"¿Cuál de los siguientes criterios es necesario para la existencia de un grupo?", opts:["Identidad cognitiva.","Interacción y estructura social.","Liderazgo y desarrollo temporal."], ans:1},
+  {tema:"Tema 5", q:"¿Qué función tiene la estructura de un grupo?", opts:["Generar conflicto entre los miembros.","Identificar qué, cuándo, quién y cómo se debe hacer algo.","Mantener a todos los miembros en igualdad de estatus."], ans:1},
+  {tema:"Tema 5", q:"¿Cuál es una función del liderazgo según Hackman?", opts:["Mantener un ambiente negativo en el grupo.","Crear condiciones de rendimiento favorables.","Desmotivar a los miembros del grupo."], ans:1},
+  {tema:"Tema 5", q:"¿Qué característica define el liderazgo transformacional?", opts:["Intercambio de obligaciones y recompensas.","Elevación de las expectativas y motivación para alcanzar objetivos.","Autoridad estricta y directiva."], ans:1},
+  {tema:"Tema 5", q:"¿Qué características pueden presentar las normas?", opts:["Normas que prescriben o normas que proscriben, y que pueden ser implícitas o explícitas.","Normas que obligan, no obligatorias y de contenido explícito.","Normas escritas o verbales que pueden ser de obligado cumplimiento o no."], ans:0},
+  {tema:"Tema 5", q:"Un líder debe ser:", opts:["Identificable con el resto del grupo (no distinto).","Sin cualidades destacadas.","Generalmente, el de más edad."], ans:0},
+  {tema:"Tema 5", q:"¿Qué tipo de liderazgo se caracteriza por ejercer autoridad y reclamar un cumplimiento estricto de las normas?", opts:["Liderazgo democrático.","Liderazgo permisivo.","Liderazgo directivo-autocrático."], ans:2},
+  {tema:"Tema 5", q:"¿Cuál es una característica del liderazgo transformacional?", opts:["Alta consideración individualizada.","Baja motivación inspiracional.","Bajo nivel de delegación."], ans:0},
+  {tema:"Tema 5", q:"¿Qué dimensión del liderazgo considera que la conducta del líder se determina en función de la madurez psicológica y para el trabajo de los seguidores?", opts:["Liderazgo situacional.","Liderazgo autocrático.","Liderazgo permisivo."], ans:0},
+  {tema:"Tema 5", q:"¿Cuáles son los tipos de roles?", opts:["Roles de tarea, roles de construcción y mantenimiento y roles individuales.","Roles de tarea, roles individuales y roles de liderazgo.","Roles de tarea, roles individuales y roles grupales."], ans:0},
+  {tema:"Tema 5", q:"¿Cuál de estas afirmaciones es cierta sobre las normas?", opts:["Las normas grupales que prescriben pueden ser positivas o negativas.","Existen normas que proscriben positivas y que son implícitas.","Tanto las normas que prescriben como las que proscriben pueden ser explícitas o implícitas."], ans:2},
+  {tema:"Tema 5", q:"¿Cuál es una razón por la que las personas se unen a grupos informales?", opts:["Búsqueda de apoyo social.","Necesidad de liderazgo autoritario.","Evitar la interdependencia.","Independencia absoluta."], ans:0},
+  {tema:"Tema 5", q:"Las necesidades psicológicas consisten en:", opts:["Necesidades personales.","Necesidades de poder.","Ambas son correctas."], ans:2},
+  {tema:"Tema 5", q:"Los grupos grandes suelen ser percibidos como poseedores de menor legitimidad.", opts:["Verdadero.","Falso."], ans:1},
+  {tema:"Tema 5", q:"Un grupo grande puede sufrir más conflictos.", opts:["Verdadero.","Falso."], ans:0},
+
+  // ── TEMA 6 ──────────────────────────────────────────────────────────────────
+  {tema:"Tema 6", q:"¿Cuál es la definición que corresponde con conflicto intergrupal?", opts:["Conflicto en el seno de un mismo grupo.","Conflicto entre dos o más grupos.","Conflicto entre grupos sociales."], ans:1},
+  {tema:"Tema 6", q:"¿Qué es el bullying?", opts:["Un alumno es agredido en una pelea aislada.","Un alumno agrede verbalmente a otro durante una o dos semanas por un conflicto que tuvieron.","Un alumno es agredido o se convierte en víctima cuando está expuesto, de forma repetida y durante un tiempo, a acciones negativas que lleva a cabo otro alumno o varios de ellos."], ans:2},
+  {tema:"Tema 6", q:"Un conflicto constructivo es:", opts:["Cuando se permite llegar a acuerdos y se mantienen las relaciones entre las partes.","Cuando no se mantiene la relación entre las partes y una de ellas o las dos resultan afectadas negativamente.","Cuando se habla de un problema en un grupo, pero nunca llega a solucionarse."], ans:0},
+  {tema:"Tema 6", q:"¿Se pueden erradicar las conductas violentas?", opts:["Sí.","No.","No se pueden erradicar, pero sí las podemos prevenir, evitar y reducir."], ans:2},
+  {tema:"Tema 6", q:"En un caso de acoso escolar, ¿qué es el pacto de silencio?", opts:["Cuando el grupo o clase acuerda no hablar o no delatar a agresores por miedo.","Que el centro no abre el protocolo por acoso.","Cuando los medios no hablan de los casos de acoso si incumbe a su Comunidad Autónoma."], ans:0},
+  {tema:"Tema 6", q:"Un conflicto intragrupal es el que sucede:", opts:["Entre 2 o más organizadores.","Entre grupos sociales.","Dentro de un mismo grupo."], ans:2},
+  {tema:"Tema 6", q:"En resolución de conflictos, todo contexto educativo debe apuntar a obtener:", opts:["Eficacia diádica.","Eficacia didáctica.","Eficacia pediálica."], ans:0},
+  {tema:"Tema 6", q:"La violencia escolar puede ir dirigida hacia:", opts:["Personas.","Cosas.","Personas y cosas son correctas."], ans:2},
+  {tema:"Tema 6", q:"Un factor de riesgo para ser acosador es:", opts:["Poco tiempo compartido en familia.","Jugar a videojuegos.","Practicar algún tipo de arte manual."], ans:0},
+  {tema:"Tema 6", q:"¿Cuál es la definición más completa de «conflicto»?", opts:["Cuando dos personas tienen opiniones diferentes.","Cuando una parte percibe que la otra afecta negativamente o está próxima a afectar negativamente a algo que le concierne.","Cuando dos grupos compiten por recursos."], ans:1},
+  {tema:"Tema 6", q:"¿Cuál de las siguientes opciones describe un tipo de conflicto basado en las diferencias personales?", opts:["Conflictos de tarea.","Conflictos socioemocionales.","Conflictos interindividuales."], ans:1},
+  {tema:"Tema 6", q:"¿Cuál es uno de los procesos de influencia social más frecuentes en situaciones de bullying?", opts:["Normalización.","Adaptación.","Aislamiento."], ans:0},
+  {tema:"Tema 6", q:"¿Qué nivel de intervención para la prevención del bullying se centra en el desarrollo de habilidades sociales y la resolución de conflictos?", opts:["Individual.","Interpersonal-grupal.","Organizacional."], ans:1},
+  {tema:"Tema 6", q:"¿Cuál de las siguientes afirmaciones sobre la cultura organizacional es verdadera?", opts:["La cultura organizacional no influye en la prevención del bullying.","La cultura organizacional es el marco profundo de referencia que influye en la percepción y respuesta ante el entorno.","La cultura organizacional solo se refiere a las políticas formales de la institución."], ans:1},
+  {tema:"Tema 6", q:"El conflicto manifiesto es el que existe cuando una parte percibe una amenaza de otra parte, mientras que el conflicto latente se da cuando se hace saber a la persona objeto del mismo que este existe.", opts:["Verdadero.","Falso."], ans:1},
+  {tema:"Tema 6", q:"Los procesos de influencia social más frecuentes en situaciones de bullying son:", opts:["Exageración y aproximación.","Normalización y conformidad.","Silencio y aceptación.","Negación y evasión."], ans:1},
+  {tema:"Tema 6", q:"¿Cuál es la diferencia entre conflicto latente y conflicto manifiesto?", opts:["El conflicto latente existe cuando una de las partes le hace llegar a la otra que existe un conflicto.","El conflicto manifiesto existe cuando una de las partes le hace llegar a la otra que existe un conflicto.","El conflicto manifiesto existe en el momento en que una parte percibe a la otra como amenaza de forma subjetiva."], ans:1},
+  {tema:"Tema 6", q:"Según las consecuencias del conflicto, ¿qué tipos encontramos?", opts:["Conflictos constructivos y destructivos.","Conflictos de tarea y socioemocionales.","Conflictos intragrupales e intergrupales."], ans:0},
+  {tema:"Tema 6", q:"Si un conflicto ocurre en el seno de una organización se le denomina:", opts:["Intragrupal.","Intraorganizacional.","Interorganizacional."], ans:1},
+  {tema:"Tema 6", q:"Cuando el conflicto posibilita llegar a acuerdos y se mantienen las relaciones entre las partes nos referimos a un:", opts:["Conflicto constructivo.","Conflicto proactivo.","Conflicto destructivo."], ans:0},
+  {tema:"Tema 6", q:"¿Qué factores de riesgo pueden darse en el acosado?", opts:["Baja autoestima, dificultades de relación, consumo de alcohol y drogas.","Baja autoestima, escasa participación en grupo, pocas habilidades de relación.","Impulsividad, egocentrismo, maltrato intrafamiliar.","Ninguna es correcta."], ans:1},
+  {tema:"Tema 6", q:"¿Cuál de las siguientes afirmaciones es violencia y no acoso?", opts:["Ha habido un conflicto, pero lo hablan todos abiertamente.","Pacto de silencio.","Temor en los compañeros a hablar.","Una situación de humillación repetitiva."], ans:0},
+  {tema:"Tema 6", q:"La sobreexposición a las redes sociales se debe a:", opts:["Falta de formación en el uso.","Exceso de control parental.","Exceso de tiempo libre.","Falta de actividades extracurriculares."], ans:0},
+  {tema:"Tema 6", q:"El profe Jonás quiere hacer las evaluaciones por la mañana, mientras que el profe Yonás quiere hacerlas por la tarde. Estamos frente a un conflicto:", opts:["Intraorganizacional.","Interorganizacional.","Intergrupal."], ans:0},
+  {tema:"Tema 6", q:"¿Cuál de estas NO es un factor de riesgo asociado al AGRESOR?", opts:["Dificultades de comunicación.","Actitud dominante.","Fracaso escolar."], ans:0},
+  {tema:"Tema 6", q:"¿Cuál de estas NO es un factor de riesgo asociado al ACOSADO?", opts:["Egocentrismo.","Discapacidad.","Escasa participación en grupo."], ans:0},
+  {tema:"Tema 6", q:"¿Cuáles son los niveles de intervención para la prevención del bullying?", opts:["Individual, interpersonal-grupal, organizacional y social.","Individual, organizacional y social.","Individual, interpersonal-grupal y social."], ans:0},
+  {tema:"Tema 6", q:"¿Cuál de las siguientes afirmaciones describe mejor el enfoque multicausal de la agresividad y la violencia?", opts:["Se originan exclusivamente por factores genéticos.","Tienen múltiples factores que pueden incluir el entorno social, cultural y ambiental.","Siempre se derivan de experiencias traumáticas en la infancia."], ans:1},
+  {tema:"Tema 6", q:"Sobre el bullying, la afirmación «no existe ningún delito tipificado que nos indique claramente, qué se considera acoso y qué no» es:", opts:["Verdadera.","Falsa."], ans:0},
+  {tema:"Tema 6", q:"Sobre la violencia, selecciona la opción INCORRECTA:", opts:["Las conductas violentas no se pueden eliminar, pero sí prevenir, evitar y reducir.","Las conductas violentas son multicausales.","El ser humano siempre es violento, está en su naturaleza.","Las conductas violentas surgen en mayor medida por el contexto social, más que por tendencias personales."], ans:2},
+
+  // ── TEMA 7 ──────────────────────────────────────────────────────────────────
+  {tema:"Tema 7", q:"En el aprendizaje cooperativo:", opts:["Todos se benefician de todos.","Todos dependen de todos.","A y B son correctas."], ans:2},
+  {tema:"Tema 7", q:"¿Cuál es la respuesta correcta en cuanto a la organización grupal en el aula del Aprendizaje Cooperativo?", opts:["Lo correcto es que todos no vean al profesor para que se ayuden entre ellos.","Existe distribución hombro a hombro y cara a cara.","El grupo no debe tener un objetivo final conjunto porque los puede despistar."], ans:1},
+  {tema:"Tema 7", q:"¿Es lo mismo trabajar en colaborativo y cooperativo?", opts:["No.","Sí, aunque con matices.","Según el centro docente."], ans:0},
+  {tema:"Tema 7", q:"¿Cuál es la evaluación del aprendizaje cooperativo?", opts:["Hay dos, evaluación del docente y autoevaluación del grupo.","Solo hay evaluación por parte del docente.","Hay dos, evaluación del docente y del resto de compañeros a un grupo."], ans:0},
+  {tema:"Tema 7", q:"¿Qué roles existen dentro de un grupo cooperativo?", opts:["Jefe de grupo, secretario, portavoz y regulador.","Portavoz, supervisor, coordinador y secretario.","Portavoz, secretario, director y revisor."], ans:1},
+  {tema:"Tema 7", q:"¿Qué tipo de interdependencia se genera en aprendizaje cooperativo?", opts:["Positiva.","Negativa.","Mixta."], ans:0},
+  {tema:"Tema 7", q:"¿Cuál de las siguientes NO es una ventaja del Aprendizaje Cooperativo para el equipo docente?", opts:["Mejor atención a la diversidad.","Más opción de resolver conflictos y gestionarlos.","Menos facilidad para adecuar los contenidos."], ans:2},
+  {tema:"Tema 7", q:"¿Qué factores intervienen a la hora de la disposición del aula en un AC?", opts:["Miembros del grupo juntos para interactuar.","Zonas de trabajo y roles marcados.","A y B son correctas."], ans:2},
+  {tema:"Tema 7", q:"¿Qué niveles de rendimiento se tienen en cuenta a la hora de crear los grupos de trabajo cooperativo?", opts:["Bajo, medio-bajo, medio-alto, medio, alto.","Bajo, medio, alto.","Bajo, medio-bajo, medio-alto, alto."], ans:0},
+  {tema:"Tema 7", q:"¿Qué caracteriza al aprendizaje cooperativo?", opts:["Establecer relaciones competitivas entre los estudiantes.","Desarrollar habilidades sociales y aprender conocimientos.","Fomentar la individualidad y el rendimiento individual."], ans:1},
+  {tema:"Tema 7", q:"¿Qué características debe tener la evaluación en el aprendizaje cooperativo?", opts:["Ser periódica, explícita y útil para el alumno.","Ser ocasional y no planificada.","No ser necesaria, ya que el aprendizaje cooperativo no requiere evaluación."], ans:0},
+  {tema:"Tema 7", q:"¿Cuál es una de las ventajas del aprendizaje cooperativo?", opts:["Fomentar la individualidad y la competencia entre los estudiantes.","Limitar la interacción entre los estudiantes y promover la rivalidad.","Mejorar el rendimiento académico y el clima escolar."], ans:2},
+  {tema:"Tema 7", q:"¿Qué significa «autoevaluación individual» en el contexto del aprendizaje cooperativo?", opts:["Evaluar exclusivamente a los compañeros.","Evaluar el propio desempeño personal.","No realizar ningún tipo de evaluación."], ans:1},
+  {tema:"Tema 7", q:"¿Cuál es la función de la rutina inicial en el diseño de una sesión de aprendizaje?", opts:["Generar curiosidad y preparar el ambiente para el aprendizaje.","Evaluar el desempeño individual de los estudiantes.","Organizar y optimizar el trabajo en equipo."], ans:0},
+  {tema:"Tema 7", q:"En el aprendizaje cooperativo, el profesor nunca debe acercarse a los grupos de alumnos para no interrumpir su actividad.", opts:["Verdadero.","Falso."], ans:1},
+  {tema:"Tema 7", q:"Las destrezas de fermentación dentro del aprendizaje cooperativo son:", opts:["Las enfocadas en las normas, como el control del ruido.","Las enfocadas en profundizar, como las rutinas de pensamiento.","Las que señalan cómo trabajar, como la definición de responsabilidades.","Las propias del aprendizaje, como el hacer resúmenes."], ans:1},
+  {tema:"Tema 7", q:"¿Qué función tiene el rol de Secretario en el aprendizaje cooperativo?", opts:["Controlar el ruido.","Documentación de tareas.","Comunicación con el docente."], ans:0},
+  {tema:"Tema 7", q:"El aprendizaje cooperativo se centra en adquirir conocimientos académicos además de desarrollar habilidades sociales.", opts:["Verdadero.","Falso."], ans:0},
+  {tema:"Tema 7", q:"En el aprendizaje cooperativo, todos los miembros del grupo son igualmente responsables del éxito del equipo.", opts:["Verdadero.","Falso."], ans:0},
+  {tema:"Tema 7", q:"Los grupos cooperativos deben estar organizados de manera que todos los estudiantes tengan acceso fácil al material y puedan ver al profesor.", opts:["Verdadero.","Falso."], ans:0},
+  {tema:"Tema 7", q:"¿Cuál de las siguientes afirmaciones describe mejor el principio de interdependencia positiva en el aprendizaje cooperativo?", opts:["Todos los estudiantes trabajan individualmente para alcanzar una meta común.","Algunos estudiantes son más importantes que otros en el equipo.","Los estudiantes compiten entre sí para ver quién termina primero la tarea.","Cada estudiante desempeña un rol vital, y el éxito del grupo depende de que cada uno contribuya según su capacidad y recursos compartidos."], ans:3},
+  {tema:"Tema 7", q:"¿Qué técnica de aprendizaje cooperativo implica que los estudiantes se conviertan en expertos en un subtema específico y luego enseñen ese subtema a sus compañeros?", opts:["Pensamiento grupal.","Discusión en grupo.","Torbellino de ideas.","La técnica del rompecabezas."], ans:3},
+  {tema:"Tema 7", q:"¿Cuál es el objetivo principal de la distribución de roles entre los miembros del equipo cooperativo?", opts:["Facilitar la organización.","Hacer que todos participen.","Asignar responsabilidades.","Todas las anteriores."], ans:3},
+  {tema:"Tema 7", q:"El aprendizaje cooperativo:", opts:["Funciona mejor con grupos grandes.","Funciona mejor con grupos pequeños.","Funciona mejor en bachillerato.","A y C son correctas."], ans:1},
+  {tema:"Tema 7", q:"Ventajas de la disposición en el aula en el aprendizaje cooperativo:", opts:["Se estimula la responsabilidad.","Mejora la interacción en el aula.","Permite un mejor funcionamiento del grupo.","Todas las respuestas son correctas."], ans:3},
+  {tema:"Tema 7", q:"¿Qué es la metacognición?", opts:["Es el conocimiento de los mecanismos de Facebook, Instagram y Whatsapp.","Capacidad de ir más allá de la cognición, reflexionando sobre el propio proceso de conocimiento.","Metodología educativa que promueve el conocimiento a través del análisis de datos.","Sistema educativo sueco que pretende el análisis psicosocial en el aula."], ans:1},
+  {tema:"Tema 7", q:"¿Qué significa la sigla NEE?", opts:["Necesidades Específicas Educativas.","Necesidades Educativas Especiales.","Normativa Educativa Española.","Ninguna de las anteriores."], ans:1},
+  {tema:"Tema 7", q:"¿Qué tipo de alumnado entra en la categoría de Necesidades Específicas de Apoyo Educativo (NEAE)?", opts:["Solo los alumnos con discapacidad.","Todos los alumnos con dificultades, incluyendo NEE, altas capacidades, TDAH, DEA, etc.","Solo alumnos con altas capacidades.","Solo alumnos con dislexia."], ans:1},
+  {tema:"Tema 7", q:"¿Cuál de estas es una medida de atención a la diversidad?", opts:["Eliminar exámenes para los alumnos con dificultades.","Adaptaciones curriculares significativas para alumnos con NEE.","Excluir a los alumnos con dificultades del aula ordinaria.","Obligar a los alumnos con discapacidad a repetir curso."], ans:1},
+  {tema:"Tema 7", q:"¿Qué profesionales especializados ayudan a los alumnos con dificultades en los centros educativos?", opts:["PT (Pedagogía Terapéutica), AL (Audición y Lenguaje) y orientadores.","Los profesores de asignaturas, la dirección del centro y orientadores.","PT, AL y psicólogos clínicos externos."], ans:0},
+  {tema:"Tema 7", q:"¿Cuál es el objetivo principal de la diversificación?", opts:["Adelantar a los alumnos con altas capacidades.","Ayudar a los alumnos con dificultades a obtener el título de ESO.","Proporcionar educación especial a alumnos con discapacidad.","Repetir cursos hasta mejorar el rendimiento."], ans:1},
+  {tema:"Tema 7", q:"¿Qué profesional se encarga de ayudar a los alumnos con dificultades en el lenguaje y la comunicación?", opts:["Profesor de Pedagogía Terapéutica (PT).","Maestro de Audición y Lenguaje (AL).","Orientador/a escolar.","Profesor de Educación Física."], ans:1},
+  {tema:"Tema 7", q:"¿Cuál de estos recursos está diseñado especialmente para alumnos con Trastorno del Espectro Autista?", opts:["Aula TEA.","Aula PT.","Aula AL.","Aula PMAR."], ans:0},
+  {tema:"Tema 7", q:"¿Qué función tiene un orientador escolar en un centro educativo?", opts:["Enseñar asignaturas adaptadas a los alumnos con NEE.","Diseñar actividades deportivas para alumnos con dificultades.","Evaluar a los alumnos y asesorar sobre apoyo educativo.","Encargarse de la disciplina en el colegio."], ans:2}
+];
+
+let questions = [];
+let current = 0;
+let score = 0;
+let answered = false;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function applyFilter() {
+  const filter = document.getElementById('tema-filter').value;
+  const base = filter === 'all' ? ALL_QUESTIONS : ALL_QUESTIONS.filter(q => q.tema === filter);
+  questions = [...base];
+  current = 0;
+  score = 0;
+  document.getElementById('score-area').style.display = 'none';
+  document.getElementById('quiz-area').style.display = 'block';
+  renderQuestion();
+}
+
+function shuffleAndRestart() {
+  applyFilter();
+}
+
+function renderQuestion() {
+  const q = questions[current];
+  document.getElementById('tema-label').textContent = q.tema;
+  document.getElementById('question-text').textContent = q.q;
+  document.getElementById('q-counter').textContent = `Pregunta ${current + 1} de ${questions.length}`;
+  document.getElementById('q-score').textContent = `✅ ${score} correctas`;
+  document.getElementById('progress-fill').style.width = `${(current / questions.length) * 100}%`;
+
+  const optionsEl = document.getElementById('options');
+  optionsEl.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = opt;
+    btn.onclick = () => selectOption(i);
+    optionsEl.appendChild(btn);
+  });
+
+  const fb = document.getElementById('feedback');
+  fb.style.display = 'none';
+  fb.className = 'feedback';
+  document.getElementById('btn-next').style.display = 'none';
+  answered = false;
+}
+
+function selectOption(idx) {
+  if (answered) return;
+  answered = true;
+
+  const q = questions[current];
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach(b => b.disabled = true);
+
+  const fb = document.getElementById('feedback');
+  const nextBtn = document.getElementById('btn-next');
+
+  if (idx === q.ans) {
+    btns[idx].classList.add('correct');
+    fb.textContent = '✅ ¡Correcto!';
+    fb.className = 'feedback correct';
+    score++;
+    document.getElementById('q-score').textContent = `✅ ${score} correctas`;
+  } else {
+    btns[idx].classList.add('wrong');
+    btns[q.ans].classList.add('correct');
+    fb.textContent = `❌ Incorrecto. La respuesta correcta era: "${q.opts[q.ans]}"`;
+    fb.className = 'feedback wrong';
+  }
+  fb.style.display = 'block';
+
+  const isLast = current === questions.length - 1;
+  nextBtn.textContent = isLast ? 'Ver resultado' : 'Siguiente →';
+  nextBtn.style.display = 'inline-block';
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= questions.length) {
+    showScore();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showScore() {
+  document.getElementById('quiz-area').style.display = 'none';
+  const scoreArea = document.getElementById('score-area');
+  scoreArea.style.display = 'block';
+  const pct = Math.round((score / questions.length) * 100);
+  document.getElementById('final-score').textContent = `${score} / ${questions.length} (${pct}%)`;
+  let msg = '';
+  if (pct >= 90) msg = '🎉 ¡Excelente! Estás muy bien preparado/a.';
+  else if (pct >= 70) msg = '👍 Buen trabajo. Repasa los fallos y lo clavarás.';
+  else if (pct >= 50) msg = '📖 Hay margen de mejora. ¡Sigue practicando!';
+  else msg = '💪 No te rindas. Repasa los temas y vuelve a intentarlo.';
+  document.getElementById('final-msg').textContent = msg;
+  document.getElementById('progress-fill').style.width = '100%';
+}
+
+// Init
+applyFilter();
+</script>
+</body>
+</html>
