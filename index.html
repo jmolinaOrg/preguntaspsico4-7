@@ -368,7 +368,7 @@ function shuffle(arr) {
 function applyFilter() {
   const filter = document.getElementById('tema-filter').value;
   const base = filter === 'all' ? ALL_QUESTIONS : ALL_QUESTIONS.filter(q => q.tema === filter);
-  questions = [...base];
+  questions = shuffle(base);
   current = 0;
   score = 0;
   document.getElementById('score-area').style.display = 'none';
